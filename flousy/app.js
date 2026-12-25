@@ -211,10 +211,41 @@
       } catch (e) { drafts = []; if (e && e.code === 'not_granted') { await Store.saveSettings({ smart: false }); } }
     }
     if (!drafts.length) { drafts = P.parseLocal(text, S()); via = 'local'; }
-    setH(hint && hint.dataset.def || 'اكتب أو اتكلم براحتك — هعرضلك العمليات قبل ما أحفظها');
+    setH(hint && hint.dataset.def || 'اكتب أو اتكلم براحتك — هسجّلها على طول');
     for (const d of drafts) d.src = src === 'voice' ? 'voice' : (d.src === 'claude' ? 'text' : 'text');
     if (!drafts.length) { toast('مالقيتش مبلغ في الكلام — قول الرقم، مثلاً «أكل 120»'); return false; }
-    reviewDrafts(drafts, text, via); return true;
+    if (S().settings.review === true) { reviewDrafts(drafts, text, via); return true; }
+    const bad = await autoSave(drafts);
+    if (bad.length) reviewDrafts(bad, text, via);
+    return true;
+  }
+
+  /* save straight away; return the drafts that need a human (missing person/account/amount) */
+  function prep(d0) {
+    const d = Object.assign({}, d0); const T = F.TYPES[d.type]; if (!T) return { err: 'نوع غير معروف' };
+    d.amount = Math.abs(F.num(d.amount)); d.time = d.time || new Date().toTimeString().slice(0, 5);
+    if (!T.from) delete d.from; if (!T.to) delete d.to; if (!T.debt) delete d.debtId; if (!T.goal) delete d.goalId; if (d.type !== 'expense' && d.type !== 'income') delete d.cat;
+    if (T.debt && (!d.debtId || d.debtId === '__new')) { if (!d.person) return { err: 'اكتب اسم الشخص' }; d.debtId = '__new'; }
+    const errs = F.validateTx(Object.assign({}, d, { debtId: d.debtId || (T.debt ? 'x' : undefined) }), S()).filter((x) => !/الشخص أو الدين/.test(x));
+    return errs.length ? { err: errs[0] } : { d };
+  }
+  async function commit(ready) {
+    for (const d of ready) if (d.debtId === '__new') {
+      const kind = F.TYPES[d.type].debt; let ex = S().debts.find((x) => x.kind === kind && P.norm(x.person) === P.norm(d.person));
+      if (!ex) ex = await Store.put('debts', { kind, person: d.person, due: '', created: d.date, opening: 0, notes: '' });
+      d.debtId = ex.id;
+    }
+    const made = ready.map((d) => { delete d.person; delete d.adjustTo; return Object.assign(d, { id: F.uid('t') }); });
+    await Store.putTxBatch(made); return made;
+  }
+  async function autoSave(drafts) {
+    const ready = [], bad = [];
+    for (const d0 of drafts) { const r = prep(d0); if (r.d) ready.push(r.d); else bad.push(d0); }
+    if (!ready.length) return bad;
+    const made = await commit(ready);
+    const label = made.slice(0, 3).map((d) => (d.note || F.TYPES[d.type].ar) + ' ' + money(d.amount).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()).join(' · ') + (made.length > 3 ? ' +' + (made.length - 3) : '');
+    toast('اتسجل ✓ ' + label, { label: 'تراجع', fn: () => Store.removeTxBatch(made.map((x) => x.id)) });
+    return bad;
   }
 
   function reviewDrafts(drafts, text, via) {
@@ -280,7 +311,7 @@
 
   function quickSheet() {
     if (needAccounts()) return;
-    sheet(sheetHead('سجّل بسرعة', 'اكتب أو اتكلم — مثلاً: «فطار 85 ومواصلات 40 وحولت 1000 من البنك لفودافون»') + '<form class="qa" id="qsForm" style="margin:0;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:10px;display:flex;gap:8px;align-items:flex-end"><textarea id="qsText" rows="2" style="min-height:52px;border:0;background:transparent;resize:none" placeholder="إيه اللي حصل النهارده؟"></textarea><button type="button" class="mic" id="qsMic" style="width:52px;height:52px;border-radius:16px;border:1px solid var(--line2);background:var(--card2);display:grid;place-items:center">' + icon('mic') + '</button><button class="go" style="width:52px;height:52px;border-radius:16px;border:0;background:linear-gradient(135deg,var(--or),var(--or2));display:grid;place-items:center;color:#140a02">' + icon('send') + '</button></form><p class="qhint tiny mut" id="qsHint" style="margin:8px 4px 0">هعرضلك العمليات قبل ما أحفظها</p><div class="row wrap" style="gap:8px;margin-top:16px"><button class="btn" data-q="expense">' + icon('out') + 'مصروف بالتفصيل</button><button class="btn" data-q="income">' + icon('in') + 'دخل</button><button class="btn" data-q="transfer">' + icon('swap') + 'تحويل</button><button class="btn" data-q="lend">' + icon('debt') + 'سلفة</button><button class="btn" data-q="repay">' + icon('check') + 'سداد</button></div>', (el, close) => {
+    sheet(sheetHead('سجّل بسرعة', 'اكتب أو اتكلم — مثلاً: «فطار 85 ومواصلات 40 وحولت 1000 من البنك لفودافون»') + '<form class="qa" id="qsForm" style="margin:0;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:10px;display:flex;gap:8px;align-items:flex-end"><textarea id="qsText" rows="2" style="min-height:52px;border:0;background:transparent;resize:none" placeholder="إيه اللي حصل النهارده؟"></textarea><button type="button" class="mic" id="qsMic" style="width:52px;height:52px;border-radius:16px;border:1px solid var(--line2);background:var(--card2);display:grid;place-items:center">' + icon('mic') + '</button><button class="go" style="width:52px;height:52px;border-radius:16px;border:0;background:linear-gradient(135deg,var(--or),var(--or2));display:grid;place-items:center;color:#140a02">' + icon('send') + '</button></form><p class="qhint tiny mut" id="qsHint" style="margin:8px 4px 0">هسجّلها على طول — ولو ناقص حاجة هسألك</p><div class="row wrap" style="gap:8px;margin-top:16px"><button class="btn" data-q="expense">' + icon('out') + 'مصروف بالتفصيل</button><button class="btn" data-q="income">' + icon('in') + 'دخل</button><button class="btn" data-q="transfer">' + icon('swap') + 'تحويل</button><button class="btn" data-q="lend">' + icon('debt') + 'سلفة</button><button class="btn" data-q="repay">' + icon('check') + 'سداد</button></div>', (el, close) => {
       const qs = $('#qsMic', el); qs.classList.add('mic');
       $$('[data-q]', el).forEach((b) => b.onclick = () => { close(); txEditor({ type: b.dataset.q }); });
       const form = $('#qsForm', el); const ta = $('#qsText', el);
@@ -469,7 +500,7 @@
   /* ---------------- settings, lock, backup ---------------- */
   function mountSettings() {
     const fp = $('#setProfile'); if (fp) fp.onsubmit = async (e) => { e.preventDefault(); const v = U.readForm(fp, [{ k: 'name' }, { k: 'currency' }, { k: 'theme' }]); await Store.saveSettings(v); applyTheme(); toast('اتحفظ ✓'); };
-    const pr = $('#setPrefs'); if (pr) pr.onsubmit = async (e) => { e.preventDefault(); const v = U.readForm(pr, [{ k: 'remindDays', type: 'number' }, { k: 'reviewDay', type: 'number' }, { k: 'warnPct', type: 'number' }, { k: 'smart', type: 'check' }]); const b = Object.assign({}, S().settings.budget || {}, { warnAt: Math.min(1, Math.max(0.3, F.num(v.warnPct) / 100 || 0.8)) }); await Store.saveSettings({ remindDays: Math.min(365, Math.max(1, F.num(v.remindDays) || 14)), reviewDay: Math.min(28, Math.max(0, F.num(v.reviewDay))), smart: v.smart, budget: b }); toast('اتحفظ ✓'); };
+    const pr = $('#setPrefs'); if (pr) pr.onsubmit = async (e) => { e.preventDefault(); const v = U.readForm(pr, [{ k: 'remindDays', type: 'number' }, { k: 'reviewDay', type: 'number' }, { k: 'warnPct', type: 'number' }, { k: 'smart', type: 'check' }, { k: 'review', type: 'check' }]); const b = Object.assign({}, S().settings.budget || {}, { warnAt: Math.min(1, Math.max(0.3, F.num(v.warnPct) / 100 || 0.8)) }); await Store.saveSettings({ remindDays: Math.min(365, Math.max(1, F.num(v.remindDays) || 14)), reviewDay: Math.min(28, Math.max(0, F.num(v.reviewDay))), smart: v.smart, review: v.review, budget: b }); toast('اتحفظ ✓'); };
     const rf = $('#restoreFile'); if (rf) rf.onchange = () => restore(rf.files[0]);
   }
   async function sha(text) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
