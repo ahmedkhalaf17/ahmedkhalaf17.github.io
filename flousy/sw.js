@@ -1,5 +1,5 @@
 /* فلوسي — offline support: the app shell is cached; libraries from cdnjs are cached after first use. Data never leaves the device. */
-const V = 'flousy-v1';
+const V = 'flousy-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'js/engine.js', 'js/parse.js', 'js/store.js', 'js/ui.js', 'js/views.js', 'js/app.js',
   'fonts/Expo-400.woff2', 'fonts/Expo-500.woff2', 'fonts/Expo-700.woff2', 'fonts/Mont-600.woff2', 'fonts/Mont-700.woff2', 'img/logo.png', 'img/icon-192.png', 'img/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
