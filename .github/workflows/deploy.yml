@@ -26,6 +26,7 @@ jobs:
         run: |
           mkdir _site
           unzip -q "$(ls *.zip | head -n 1)" -d _site
+          if [ -d flousy ]; then cp -r flousy _site/flousy; fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
