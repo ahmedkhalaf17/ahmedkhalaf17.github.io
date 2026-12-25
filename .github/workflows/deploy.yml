@@ -27,6 +27,7 @@ jobs:
           mkdir _site
           unzip -q "$(ls *.zip | head -n 1)" -d _site
           if [ -d flousy ]; then cp -r flousy _site/flousy; fi
+          if [ -d _site/flousy ]; then cd _site/flousy; mkdir -p js img fonts; for f in *; do case "$f" in sw.js) ;; *.js) cp "$f" js/ ;; *.png) cp "$f" img/ ;; *.woff2) cp "$f" fonts/ ;; esac; done; cd ../..; fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
