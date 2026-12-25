@@ -82,7 +82,7 @@
     <button type="button" class="mic" id="qaMic" aria-label="سجّل بصوتك">${icon('mic')}</button>
     <button type="submit" class="go" aria-label="حلّل وسجّل">${icon('send')}</button>
   </form>
-  <p class="qhint" id="qaHint">اكتب أو اتكلم براحتك — هعرضلك العمليات قبل ما أحفظها</p>
+  <p class="qhint" id="qaHint">اكتب أو اتكلم براحتك — هسجّلها على طول</p>
 </section>
 <div class="quick">
   <button class="btn" data-act="newTx" data-type="expense">${icon('out')}مصروف</button>
@@ -410,8 +410,9 @@ ${r.period !== 'custom' ? '<div class="row" style="gap:6px"><button class="btn s
       { k: 'remindDays', label: 'اعرض التذكيرات قبلها بكام يوم', type: 'number', def: 14 },
       { k: 'reviewDay', label: 'يوم المراجعة الشهرية (1-28)', type: 'number', def: 1 },
       { k: 'warnPct', label: 'نبهني لما الميزانية توصل %', type: 'number', def: 80 },
-      { k: 'smart', label: 'استخدم Claude لفهم الكلام الطبيعي', type: 'check', full: true, def: true }
-    ], { remindDays: st.remindDays || 14, reviewDay: st.reviewDay || 1, warnPct: Math.round(((st.budget || {}).warnAt || 0.8) * 100), smart: st.smart !== false })}<div class="acts" style="margin-top:12px"><button class="btn pri" style="width:100%">حفظ</button></div></form></div>
+      { k: 'smart', label: 'استخدم Claude لفهم الكلام الطبيعي', type: 'check', full: true, def: true },
+      { k: 'review', label: 'اعرضلي العمليات أراجعها قبل الحفظ', type: 'check', full: true, def: false }
+    ], { remindDays: st.remindDays || 14, reviewDay: st.reviewDay || 1, warnPct: Math.round(((st.budget || {}).warnAt || 0.8) * 100), smart: st.smart !== false, review: st.review === true })}<div class="acts" style="margin-top:12px"><button class="btn pri" style="width:100%">حفظ</button></div></form></div>
 <div class="card"><h2>الأمان</h2><p class="sub">قفل برقم سري كل ما تفتح التطبيق على أي جهاز</p><div class="acts">${st.pinHash ? '<button class="btn" data-act="setPin">' + icon('lock') + 'غيّر الرقم السري</button><button class="btn danger" data-act="removePin">شيل القفل</button>' : '<button class="btn pri" data-act="setPin">' + icon('lock') + 'فعّل القفل</button>'}</div><p class="tiny mut" style="margin-top:10px">${G.Store.mode === 'cloud' ? 'بياناتك في مساحتك الخاصة على Claude: محدش غيرك يقدر يشوفها، حتى لو شاركت لينك التطبيق.' : 'بياناتك متخزنة على الجهاز ده بس ومش بتتبعت لأي حد. نزّل نسخة احتياطية كل فترة.'}</p></div>
 <div class="card"><h2>النسخ الاحتياطي</h2><p class="sub">خد نسخة من كل بياناتك أو رجّعها</p><div class="acts"><button class="btn pri" data-act="backup">${icon('download')}تنزيل نسخة</button><label class="btn" style="cursor:pointer">${icon('upload')}استرجاع نسخة<input type="file" id="restoreFile" accept=".json,application/json" hidden></label><button class="btn" data-act="exportXlsxAll">${icon('download')}كل العمليات Excel</button></div></div>
 <div class="card"><h2>بيانات تجريبية</h2><p class="sub">جرّب التطبيق ببيانات شكلية وامسحها في أي وقت</p><div class="acts"><button class="btn" data-act="loadSample">حمّل بيانات تجريبية</button><button class="btn danger" data-act="clearSample">امسح التجريبي بس</button></div></div>
