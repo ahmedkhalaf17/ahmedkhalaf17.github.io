@@ -1,0 +1,21 @@
+{
+  "name": "فلوسي — أحمد خلف",
+  "short_name": "فلوسي",
+  "description": "إدارة مصاريفك ودخلك وديونك وادخارك بالكتابة أو بالصوت",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0908",
+  "theme_color": "#0b0908",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "سجّل بسرعة", "url": "./?app=1#home", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
